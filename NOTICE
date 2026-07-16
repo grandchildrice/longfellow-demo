@@ -1,0 +1,11 @@
+Longfellow demo (this repository)
+Copyright 2026 grandchildrice
+
+このリポジトリのラッパーコード (demo/, web/, Dockerfile 等) は Apache License 2.0
+で提供します (LICENSE 参照)。
+
+中核ライブラリ:
+  google/longfellow-zk  (https://github.com/google/longfellow-zk)
+  Copyright Google LLC, Apache License 2.0
+本リポジトリは同ライブラリを改変せず、その公開 API を呼び出すのみです。
+ビルド時に .longfellow-commit の固定コミットから取得します。

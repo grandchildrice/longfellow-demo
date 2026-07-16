@@ -1,0 +1,4 @@
+longfellow-zk/
+*.log
+.git/
+**/__pycache__/

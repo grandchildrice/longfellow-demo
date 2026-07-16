@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+# ローカルのビルド生成物 (submodule 内)
+longfellow-zk/build/
+longfellow-zk/install/
