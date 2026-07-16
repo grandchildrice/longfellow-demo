@@ -22,7 +22,21 @@ STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 PORT = int(os.environ.get("PORT", "8080"))
 SCENARIOS = ("honest", "lie", "tamper")
 
-STATE = {"ready": False, "gen_ms": None, "circuit_bytes": None, "error": None}
+STATE = {"ready": False, "gen_ms": None, "circuit_bytes": None, "error": None,
+         "mdocs": {}}
+
+
+def load_mdocs():
+    """各シナリオで使う mDL の実データを起動時にパースしてキャッシュする。"""
+    for scen in SCENARIOS:
+        try:
+            out = subprocess.run(
+                [BIN, "inspect", scen],
+                capture_output=True, text=True, timeout=30,
+            )
+            STATE["mdocs"][scen] = json.loads(out.stdout.strip())
+        except Exception as exc:  # noqa: BLE001
+            STATE["mdocs"][scen] = {"error": str(exc)}
 
 
 def generate_circuit():
@@ -67,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/run":
             if not STATE["ready"]:
                 return self._send(503, json.dumps(
-                    {"error": "回路生成中です。数秒後にもう一度お試しください。"}))
+                    {"error": "回路（検証ルール）を準備中です。数秒後にもう一度お試しください。"}))
             scenario = (parse_qs(u.query).get("scenario", ["honest"])[0])
             if scenario not in SCENARIOS:
                 return self._send(400, json.dumps({"error": "unknown scenario"}))
@@ -87,6 +101,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    load_mdocs()
     threading.Thread(target=generate_circuit, daemon=True).start()
     print(f"Longfellow ZK demo on http://localhost:{PORT}  (回路生成を開始…)")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -6,63 +6,91 @@
 <title>Longfellow ZK — mDL 提示デモ</title>
 <style>
   :root {
-    --amber: #d97706; --amber-d: #b45309;
+    --amber: #d97706; --amber-d: #b45309; --amber-bg: #fffbeb;
     --green: #059669; --green-bg: #ecfdf5; --green-br: #a7f3d0;
     --red: #dc2626; --red-bg: #fef2f2; --red-br: #fecaca;
+    --blue: #2563eb; --blue-bg: #eff6ff; --blue-br: #bfdbfe;
     --ink: #1f2937; --muted: #6b7280; --faint: #9ca3af;
-    --line: #e5e7eb; --bg: #f4f6f8;
+    --line: #e5e7eb; --bg: #f4f6f8; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
     font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   }
-  header { padding: 22px 28px 8px; }
+  header { max-width: 1160px; margin: 0 auto; padding: 22px 24px 0; }
   h1 { font-size: 22px; margin: 0; font-weight: 800; }
-  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.6; }
   .status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px;
-    font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-top: 10px;
+    font-weight: 700; padding: 5px 12px; border-radius: 999px; margin-top: 10px;
     background: #fff; border: 1px solid var(--line); color: var(--muted); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
   .status.ready .dot { background: var(--green); }
+  .status:not(.ready) .dot { animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .setup-note { max-width: 1160px; margin: 10px auto 0; padding: 0 24px; }
+  .setup-note .inner { background: var(--blue-bg); border: 1px solid var(--blue-br);
+    border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #1e40af; line-height: 1.7; }
+
+  /* scenario tabs */
+  .tabs { max-width: 1160px; margin: 16px auto 0; padding: 0 24px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tab { font: inherit; cursor: pointer; text-align: left; border-radius: 12px;
+    border: 2px solid var(--line); background: #fff; padding: 12px 14px; transition: .12s; }
+  .tab:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,.06); }
+  .tab .t { font-weight: 800; font-size: 14px; }
+  .tab .d { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .tab.active { border-color: var(--amber); background: var(--amber-bg); }
+  .tab.active.bad { border-color: var(--red); background: var(--red-bg); }
+
   .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-    max-width: 1080px; margin: 8px auto 30px; padding: 0 24px; }
-  @media (max-width: 820px){ .wrap { grid-template-columns: 1fr; } }
+    max-width: 1160px; margin: 16px auto 0; padding: 0 24px; }
+  @media (max-width: 880px){ .wrap, .tabs { grid-template-columns: 1fr; } }
   .pane-title { font-size: 12px; font-weight: 800; letter-spacing: .12em;
     color: var(--faint); text-transform: uppercase; margin: 0 4px 8px; }
+
+  .scen-note { border-radius: 12px; padding: 10px 14px; font-size: 12.5px;
+    line-height: 1.7; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; }
+  .scen-note.bad { background: var(--red-bg); border-color: var(--red-br); color: #7f1d1d; }
+  .scen-note.good { background: var(--green-bg); border-color: var(--green-br); color: #14532d; }
 
   /* mDL card */
   .card { background: #fff; border: 1px solid var(--line); border-radius: 16px;
     overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
   .card-bar { background: linear-gradient(90deg, var(--amber), var(--amber-d));
-    color: #fff; padding: 12px 16px; font-weight: 800; font-size: 14px;
-    display: flex; justify-content: space-between; align-items: center; }
-  .card-bar .tag { font-size: 11px; font-weight: 700; opacity: .9; }
-  .card-body { display: grid; grid-template-columns: 84px 1fr; gap: 14px; padding: 16px; }
+    color: #fff; padding: 12px 16px; font-weight: 800; font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card.bad .card-bar { background: linear-gradient(90deg, #b91c1c, #7f1d1d); }
+  .card-bar .tag { font-size: 11px; font-weight: 700; opacity: .9; white-space: nowrap; }
+  .card-sub { font-size: 11px; color: var(--faint); padding: 8px 16px 0;
+    font-family: var(--mono); overflow-wrap: break-word; }
+  .card-body { display: grid; grid-template-columns: 84px 1fr; gap: 14px; padding: 12px 16px 16px; }
   .photo { width: 84px; height: 104px; border-radius: 8px; background: #eef2f7;
     display: flex; align-items: center; justify-content: center; color: var(--faint);
     font-size: 30px; border: 1px solid var(--line); }
-  .fields { display: grid; gap: 9px; align-content: start; }
-  .field { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font-size: 13.5px; }
+  .fields { display: grid; gap: 8px; align-content: start; }
+  .field { display: grid; grid-template-columns: 110px 1fr; gap: 8px; font-size: 13px; }
   .field .k { color: var(--faint); font-weight: 700; }
-  .field .v { color: var(--ink); font-weight: 600; }
+  .field .v { color: var(--ink); font-weight: 600; word-break: break-all; }
+  .field .v.ok { color: var(--green); font-weight: 800; }
+  .field .v.ng { color: var(--red); font-weight: 800; }
   .redacted { background: #e5e7eb; color: transparent; border-radius: 4px;
     user-select: none; letter-spacing: 2px; }
-  .ok-chip { color: var(--green); font-weight: 800; }
 
-  .btns { display: grid; gap: 8px; margin-top: 14px; }
-  button { font: inherit; cursor: pointer; border-radius: 10px; padding: 11px 14px;
-    font-weight: 700; border: 1px solid var(--line); background: #fff; color: var(--ink);
-    text-align: left; transition: .12s; }
-  button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,.06); }
-  button:disabled { opacity: .5; cursor: default; }
-  button.primary { background: var(--amber); color: #fff; border-color: var(--amber); }
-  button .bsub { display: block; font-weight: 500; font-size: 11.5px; opacity: .85; margin-top: 2px; }
+  .runbtn { display: block; width: 100%; margin-top: 14px; font: inherit; cursor: pointer;
+    border-radius: 12px; padding: 14px; font-weight: 800; font-size: 15px;
+    border: 1px solid var(--amber); background: var(--amber); color: #fff; transition: .12s; }
+  .runbtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(217,119,6,.35); }
+  .runbtn:disabled { opacity: .5; cursor: default; }
+  .runbtn .bsub { display: block; font-weight: 500; font-size: 11.5px; opacity: .9; margin-top: 3px; }
 
   /* verifier pane */
+  .transfer { border: 1px dashed var(--faint); border-radius: 12px; background: #fff;
+    padding: 10px 14px; font-size: 12.5px; line-height: 1.7; margin-bottom: 12px; color: var(--muted); }
+  .transfer b { color: var(--ink); }
   .result { border: 1px solid var(--line); border-radius: 16px; background: #fff;
-    min-height: 260px; padding: 18px; display: flex; flex-direction: column; }
-  .placeholder { margin: auto; color: var(--faint); font-size: 14px; text-align: center; }
+    min-height: 240px; padding: 18px; display: flex; flex-direction: column; }
+  .placeholder { margin: auto; color: var(--faint); font-size: 14px; text-align: center; line-height: 1.8; }
   .verdict { display: flex; align-items: center; gap: 12px; padding: 14px 16px;
     border-radius: 12px; font-weight: 800; font-size: 17px; }
   .verdict .mark { font-size: 26px; }
@@ -76,79 +104,195 @@
   .know .h { font-weight: 800; font-size: 11px; letter-spacing: .08em; margin-bottom: 6px; }
   .know .yes .h { color: var(--green); }
   .know .no .h { color: var(--faint); }
-  .know ul { margin: 0; padding-left: 16px; color: var(--muted); }
+  .know ul { margin: 0; padding-left: 16px; color: var(--muted); line-height: 1.7; }
+  .spinner { margin: auto; color: var(--amber); font-weight: 700; font-size: 14px; }
+
+  /* pipeline */
+  .pipe-wrap { max-width: 1160px; margin: 20px auto 0; padding: 0 24px; }
+  .pipe { display: flex; align-items: stretch; gap: 0; background: #fff;
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-x: auto; }
+  .step { flex: 1; min-width: 130px; position: relative; padding: 0 14px; }
+  .step + .step { border-left: 1px dashed var(--line); }
+  .step .arrow { position: absolute; left: -8px; top: 12px; color: var(--faint); font-size: 14px;
+    background: #fff; }
+  .step .num { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; color: var(--faint); }
+  .step .name { font-weight: 800; font-size: 13.5px; margin: 2px 0; }
+  .step .desc { font-size: 11px; color: var(--muted); line-height: 1.55; }
+  .step .stat { margin-top: 6px; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .step .stat.ok { color: var(--green); }
+  .step .stat.ng { color: var(--red); }
+  .step .stat.skip { color: var(--faint); font-weight: 600; }
+  .step.fail { background: var(--red-bg); border-radius: 10px; }
+  .step.running .stat { color: var(--amber); animation: blink 1s infinite; }
+  .step .where { display: inline-block; margin-top: 4px; font-size: 10px; font-weight: 700;
+    padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: var(--muted); }
+
+  /* data panels */
+  .panels { max-width: 1160px; margin: 16px auto 30px; padding: 0 24px; display: grid; gap: 10px; }
+  details.panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  details.panel summary { cursor: pointer; padding: 13px 18px; font-weight: 800; font-size: 13.5px;
+    list-style: none; display: flex; align-items: center; gap: 10px; user-select: none; }
+  details.panel summary::-webkit-details-marker { display: none; }
+  details.panel summary .hint { font-weight: 500; font-size: 11.5px; color: var(--faint); }
+  details.panel summary::after { content: "▸"; margin-left: auto; color: var(--faint); transition: .15s; }
+  details.panel[open] summary::after { transform: rotate(90deg); }
+  .panel-body { padding: 0 18px 16px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+  .panel-body .lead { margin: 0 0 10px; }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; font-size: 12px; }
+  .kv .k { color: var(--faint); font-weight: 700; }
+  .kv .v { font-family: var(--mono); word-break: break-all; color: var(--ink); }
+  .hexbox { font-family: var(--mono); font-size: 11px; word-break: break-all; line-height: 1.8;
+    background: #0f172a; color: #93c5fd; border-radius: 10px; padding: 10px 12px; margin-top: 8px;
+    max-height: 130px; overflow-y: auto; }
+  .hexbox .hl { background: var(--red); color: #fff; border-radius: 3px; }
+  .hexbox .dim { color: #475569; }
+  .mismatch { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+    background: var(--red-bg); border: 1px solid var(--red-br); border-radius: 12px;
+    padding: 12px 14px; margin: 10px 0; }
+  .mismatch .cell { text-align: center; }
+  .mismatch .cell .lab { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: var(--faint); }
+  .mismatch .cell .val { font-family: var(--mono); font-weight: 800; font-size: 15px; }
+  .mismatch .vs { font-weight: 800; color: var(--red); }
+  .note-inline { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 12px; margin-top: 10px; font-size: 11.5px; }
+  .attr-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+  .attr-table th { text-align: left; color: var(--faint); font-size: 11px; letter-spacing: .05em;
+    padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .attr-table td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; }
+  .attr-table td.mono { font-family: var(--mono); word-break: break-all; color: var(--ink); }
   .metrics { display: flex; gap: 18px; margin-top: 14px; padding-top: 12px;
     border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
   .metrics b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  .spinner { margin: auto; color: var(--amber); font-weight: 700; font-size: 14px; }
-  footer { text-align: center; color: var(--faint); font-size: 11.5px; padding: 4px 0 26px; }
+  footer { text-align: center; color: var(--faint); font-size: 11.5px; padding: 4px 0 26px; line-height: 1.8; }
 </style>
 </head>
 <body>
 <header>
   <h1>Longfellow ZK — mDL 提示デモ</h1>
-  <div class="sub">デジタル運転免許証（ISO 18013-5, 発行者署名 = ECDSA-P256 + SHA-256）から、「18 歳以上」だけをゼロ知識で証明する。</div>
-  <div id="status" class="status"><span class="dot"></span><span id="statusText">回路を生成中…</span></div>
+  <div class="sub">デジタル運転免許証（ISO 18013-5 mDL, 発行者署名 = ECDSA-P256 + SHA-256）から、
+    生年月日を明かさずに「18 歳以上」だけをゼロ知識で証明します。すべて本物の longfellow-zk が実行する実データです。</div>
+  <div id="status" class="status"><span class="dot"></span><span id="statusText">回路（検証ルール）を準備中…</span></div>
 </header>
+
+<div class="setup-note"><div class="inner">
+  ⚙️ <b>いま行っている「回路生成」はセットアップです（Witness 生成ではありません）。</b>
+  「mDL の発行者署名が正しい」「主張した属性が mDL に署名入りで含まれる」という<b>検証ルールを回路（circuit）にコンパイル</b>する作業で、
+  誰の mDL とも無関係に起動時に 1 回だけ実行します。個人の mDL から秘密の入力値を作る <b>Witness 生成</b>は、
+  この後ボタンを押すたびに（証明ごとに）行われます。下のパイプライン①がそれです。
+</div></div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-honest" onclick="selectScenario('honest')">
+    <div class="t">✅ 正直に証明する</div>
+    <div class="d">18 歳以上の mDL で「18 歳以上」を証明 → 受理されるはず</div>
+  </button>
+  <button class="tab bad" id="tab-lie" onclick="selectScenario('lie')">
+    <div class="t">🙅 偽証してみる</div>
+    <div class="d">18 歳<b>未満</b>の別の mDL で「18 歳以上」と主張 → どうなる？</div>
+  </button>
+  <button class="tab bad" id="tab-tamper" onclick="selectScenario('tamper')">
+    <div class="t">✂️ 証明を改ざんしてみる</div>
+    <div class="d">正しい証明のバイト列を書き換えて提示 → どうなる？</div>
+  </button>
+</div>
 
 <div class="wrap">
   <!-- Prover -->
   <div>
     <div class="pane-title">📱 あなたのスマホ（証明者）</div>
-    <div class="card">
-      <div class="card-bar"><span>DIGITAL DRIVER'S LICENSE</span><span class="tag">mDL</span></div>
-      <div class="card-body">
-        <div class="photo">🧑</div>
-        <div class="fields">
-          <div class="field"><span class="k">氏名</span><span class="v">山田 太郎</span></div>
-          <div class="field"><span class="k">生年月日</span><span class="v">1990-05-01</span></div>
-          <div class="field"><span class="k">住所</span><span class="v">東京都千代田区…</span></div>
-          <div class="field"><span class="k">免許番号</span><span class="v">1234 5678 9012</span></div>
-          <div class="field"><span class="k">18歳以上</span><span class="v ok-chip">はい</span></div>
-        </div>
-      </div>
-    </div>
-    <div class="btns">
-      <button id="b-honest" class="primary" disabled onclick="run('honest')">
-        「18 歳以上」だけを証明して提示
-        <span class="bsub">他の情報は一切渡さない</span>
-      </button>
-      <button id="b-lie" disabled onclick="run('lie')">
-        未成年が「18 歳以上」と偽証してみる
-        <span class="bsub">別の（未成年の）mDL で 18+ を主張</span>
-      </button>
-      <button id="b-tamper" disabled onclick="run('tamper')">
-        証明を改ざんして提示してみる
-        <span class="bsub">生成した証明のバイト列を書き換える</span>
-      </button>
-    </div>
+    <div id="scenNote" class="scen-note"></div>
+    <div id="mdlCard"></div>
+    <button id="runbtn" class="runbtn" disabled onclick="run()">
+      証明を作って提示する
+      <span class="bsub" id="runbtnSub">Witness 生成 → 証明生成 → 検証 を実行</span>
+    </button>
   </div>
 
   <!-- Verifier -->
   <div>
-    <div class="pane-title">🏪 提示先（検証者）が受け取るもの</div>
+    <div class="pane-title">🏪 提示先（検証者）</div>
+    <div class="transfer" id="transfer">
+      🔀 検証者に渡るのは <b>Proof（証明のバイト列）</b> と <b>主張「age_over_18 = true」</b>だけ。
+      mDL 本体・氏名・生年月日は<b>渡りません</b>。
+    </div>
     <div id="result" class="result">
-      <div class="placeholder">左のボタンを押すと、ここに検証結果が表示されます。</div>
+      <div class="placeholder">左の「証明を作って提示する」を押すと、<br>ここに検証者から見た結果が表示されます。</div>
     </div>
   </div>
 </div>
 
-<footer>本物の <b>longfellow-zk</b> が prove / verify を実行しています（表示の所要時間・証明サイズは実測値）。</footer>
+<!-- Pipeline -->
+<div class="pipe-wrap">
+  <div class="pane-title">🔬 内部で起きること（実測）</div>
+  <div class="pipe" id="pipe"></div>
+</div>
+
+<!-- Data panels -->
+<div class="panels">
+  <div class="pane-title">🔍 裏側の実データをのぞく</div>
+  <details class="panel" id="panel-mdl">
+    <summary>🪪 License — mDL の生データ <span class="hint">スマホの中にある秘密。署名済み CBOR バイト列</span></summary>
+    <div class="panel-body" id="panelMdlBody"></div>
+  </details>
+  <details class="panel" id="panel-witness">
+    <summary>🔑 Witness — 回路への秘密入力 <span class="hint">証明のたびに mDL から作られる。スマホの外には出ない</span></summary>
+    <div class="panel-body" id="panelWitnessBody"><p class="lead">まだ実行していません。「証明を作って提示する」を押すと、実際に生成された Witness の中身がここに表示されます。</p></div>
+  </details>
+  <details class="panel" id="panel-proof">
+    <summary>📦 Proof — 検証者に渡る唯一のデータ <span class="hint">ゼロ知識証明のバイト列</span></summary>
+    <div class="panel-body" id="panelProofBody"><p class="lead">まだ実行していません。実行すると、実際に生成された証明のバイト列がここに表示されます。</p></div>
+  </details>
+</div>
+
+<footer>本物の <b>longfellow-zk</b>（Google, libzk）が prove / verify を実行しています。<br>
+  表示される mDL・Witness・Proof・所要時間はすべて実データ・実測値です。</footer>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const BTNS = ["b-honest", "b-lie", "b-tamper"];
-function setEnabled(on){ BTNS.forEach(id => $(id).disabled = !on); }
+let MDOCS = null;          // /api/status の mdocs キャッシュ
+let SCEN = "honest";
+let READY = false;
+let RUNNING = false;
 
+// 属性 ID の日本語ラベル
+const ATTR_LABELS = {
+  family_name: "氏名（姓）", given_name: "氏名（名）", birth_date: "生年月日",
+  issue_date: "発行日", expiry_date: "有効期限", height: "身長",
+  age_over_18: "18 歳以上", age_birth_year: "生まれ年", document_number: "免許番号",
+};
+const label = (id) => ATTR_LABELS[id] || id;
+
+const SCEN_INFO = {
+  honest: {
+    note: `この mDL は発行者が <b>age_over_18 = true</b> と署名済み。ここから「18 歳以上」<b>だけ</b>を証明します。氏名・生年月日・身長は隠されます。`,
+    noteClass: "good",
+    btnSub: "Witness 生成 → 証明生成 → 検証 を実行",
+  },
+  lie: {
+    note: `⚠️ 手元にあるのは<b>別人の・18 歳未満の mDL</b>（発行者は <b>age_over_18 = false</b> と署名済み）。それでも「18 歳以上」と主張して証明を作ろうとします。`,
+    noteClass: "bad",
+    btnSub: "偽の主張で証明の生成を試みる",
+  },
+  tamper: {
+    note: `⚠️ mDL 自体は正当（age_over_18 = true）。しかし生成した<b>証明のバイト列を途中で 8 バイト書き換えて</b>から検証者に提示します。`,
+    noteClass: "bad",
+    btnSub: "証明を生成 → 改ざん → 検証",
+  },
+};
+
+// ---------------- status polling ----------------
 async function poll(){
   try {
     const s = await (await fetch("/api/status")).json();
+    if (s.mdocs && !MDOCS){ MDOCS = s.mdocs; renderScenario(); }
     if (s.ready){
+      READY = true;
       $("status").classList.add("ready");
-      $("statusText").textContent = `準備完了（回路生成 ${Math.round(s.gen_ms)} ms・${(s.circuit_bytes/1024).toFixed(0)} KB）`;
-      setEnabled(true);
+      $("statusText").textContent =
+        `準備完了 — 回路コンパイル ${Math.round(s.gen_ms)} ms・${(s.circuit_bytes/1024).toFixed(0)} KB（起動時 1 回だけ）`;
+      updateRunButton();
       const auto = new URLSearchParams(location.search).get("auto");
-      if (auto && ["honest","lie","tamper"].includes(auto)) run(auto);
+      if (auto && ["honest","lie","tamper"].includes(auto)){ selectScenario(auto); run(); }
       return;
     }
     if (s.error){ $("statusText").textContent = "エラー: " + s.error; return; }
@@ -157,59 +301,305 @@ async function poll(){
 }
 poll();
 
-const HIDDEN = ["氏名", "生年月日", "住所", "免許番号", "顔写真"];
+function updateRunButton(){ $("runbtn").disabled = !(READY && !RUNNING); }
 
-async function run(scenario){
-  setEnabled(false);
-  $("result").innerHTML = `<div class="spinner">証明を生成して検証中…</div>`;
+// ---------------- scenario selection ----------------
+function selectScenario(scen){
+  if (RUNNING) return;
+  SCEN = scen;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  $("tab-" + scen).classList.add("active");
+  renderScenario();
+  $("result").innerHTML = `<div class="placeholder">左の「証明を作って提示する」を押すと、<br>ここに検証者から見た結果が表示されます。</div>`;
+  $("panelWitnessBody").innerHTML = `<p class="lead">まだ実行していません。「証明を作って提示する」を押すと、実際に生成された Witness の中身がここに表示されます。</p>`;
+  $("panelProofBody").innerHTML = `<p class="lead">まだ実行していません。実行すると、実際に生成された証明のバイト列がここに表示されます。</p>`;
+}
+
+function renderScenario(){
+  const info = SCEN_INFO[SCEN];
+  $("scenNote").className = "scen-note " + info.noteClass;
+  $("scenNote").innerHTML = info.note;
+  $("runbtnSub").textContent = info.btnSub;
+  renderMdlCard();
+  renderPipeline(null);
+  renderMdlPanel();
+}
+
+function mdocOf(scen){ return (MDOCS && MDOCS[scen] && MDOCS[scen].mdoc) || null; }
+
+function renderMdlCard(){
+  const md = mdocOf(SCEN);
+  if (!md){ $("mdlCard").innerHTML = `<div class="card"><div class="card-body">読み込み中…</div></div>`; return; }
+  const bad = SCEN === "lie";
+  const rows = md.attributes.map(a => {
+    let cls = "v", val = a.value;
+    if (a.id === "age_over_18"){ cls += a.value === "true" ? " ok" : " ng"; val = a.value === "true" ? "✓ true（18 歳以上）" : "✗ false（18 歳未満）"; }
+    return `<div class="field"><span class="k">${label(a.id)}</span><span class="${cls}">${val}</span></div>`;
+  }).join("");
+  $("mdlCard").innerHTML = `
+    <div class="card ${bad ? "bad" : ""}">
+      <div class="card-bar"><span>DIGITAL DRIVER'S LICENSE</span><span class="tag">mDL / 実データ</span></div>
+      <div class="card-sub">${md.label} — ${md.doc_type}・${md.bytes.toLocaleString()} bytes（CBOR）</div>
+      <div class="card-body">
+        <div class="photo">${bad ? "🧒" : "🧑"}</div>
+        <div class="fields">
+          ${rows}
+          <div class="field"><span class="k">発行者署名</span><span class="v" style="font-family:var(--mono);font-size:11px">ECDSA r=${md.issuer_sig_r ? md.issuer_sig_r.slice(0,16) : "—"}…</span></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ---------------- pipeline ----------------
+// state: null=初期 / "running" / result object
+function renderPipeline(state){
+  const isTamper = SCEN === "tamper";
+  const r = (state && typeof state === "object") ? state : null;
+
+  const steps = [];
+  steps.push({
+    num: "STEP 1", name: "🔑 Witness 生成", where: "スマホ内",
+    desc: "mDL 本体・発行者署名・属性の位置など、回路に入れる秘密の値一式を計算",
+    stat: r ? (r.witness && r.witness.ok ? `✓ ${r.witness.ms} ms` : "✗ 失敗") : null,
+    ok: r ? (r.witness && r.witness.ok) : null,
+  });
+  steps.push({
+    num: "STEP 2", name: "🧮 証明生成", where: "スマホ内",
+    desc: "回路のすべての制約（署名検証・属性一致）を満たすことをコミット＋sumcheck で証明",
+    stat: r ? (r.prover_ok ? `✓ ${r.prove_ms} ms` : `✗ 生成できない（${r.prove_ms} ms で失敗）`) : null,
+    ok: r ? r.prover_ok : null,
+    skipped: r && r.witness && !r.witness.ok,
+  });
+  if (isTamper) steps.push({
+    num: "攻撃", name: "✂️ 改ざん", where: "通信路",
+    desc: "証明の中央付近 8 バイトを反転して書き換える",
+    stat: r ? (r.tamper ? `⚠ offset ${r.tamper.offset.toLocaleString()}` : "—") : null,
+    ok: r ? false : null, forceFailStyle: true,
+  });
+  steps.push({
+    num: "STEP 3", name: "📤 提示（送信）", where: "通信路",
+    desc: "検証者に渡るのは Proof と主張だけ。mDL のバイトは 1 バイトも含まれない",
+    stat: r ? (r.prover_ok ? `✓ ${(r.proof_bytes/1024).toFixed(0)} KB` : "送信されず") : null,
+    ok: r ? r.prover_ok : null, skipped: r && !r.prover_ok,
+  });
+  steps.push({
+    num: "STEP 4", name: "🔎 検証", where: "検証者側",
+    desc: "回路と公開情報（発行者公開鍵・主張・時刻）だけで証明を数学的にチェック",
+    stat: r ? (!r.prover_ok ? "実行されず" : (r.verifier_ok ? `✓ 受理 ${r.verify_ms} ms` : `✗ 拒否 ${r.verify_ms} ms`)) : null,
+    ok: r ? (r.prover_ok ? r.verifier_ok : null) : null,
+    skipped: r && !r.prover_ok,
+  });
+
+  $("pipe").innerHTML = steps.map((s, i) => {
+    let stat, statCls = "", stepCls = "";
+    if (state === "running"){ stat = "実行中…"; stepCls = "running"; }
+    else if (!r){ stat = "待機中"; statCls = "skip"; }
+    else if (s.skipped){ stat = s.stat || "実行されず"; statCls = "skip"; }
+    else if (s.forceFailStyle){ stat = s.stat; statCls = "ng"; stepCls = "fail"; }
+    else if (s.ok === false){ stat = s.stat; statCls = "ng"; stepCls = "fail"; }
+    else if (s.ok){ stat = s.stat; statCls = "ok"; }
+    else { stat = s.stat || "待機中"; statCls = "skip"; }
+    return `<div class="step ${stepCls}">
+      ${i > 0 ? '<span class="arrow">▶</span>' : ""}
+      <div class="num">${s.num}</div>
+      <div class="name">${s.name}</div>
+      <div class="desc">${s.desc}</div>
+      <div class="stat ${statCls}">${stat}</div>
+      <div><span class="where">${s.where}</span></div>
+    </div>`;
+  }).join("");
+}
+renderPipeline(null);
+
+// ---------------- data panels ----------------
+function hexPretty(h, hl){
+  // 2桁ずつ区切って表示。hl = {from, to} バイト位置をハイライト
+  if (!h) return "";
+  let out = "";
+  for (let i = 0; i < h.length; i += 2){
+    const b = h.slice(i, i + 2);
+    const pos = i / 2;
+    out += (hl && pos >= hl.from && pos < hl.to) ? `<span class="hl">${b}</span> ` : b + " ";
+  }
+  return out.trim();
+}
+
+function renderMdlPanel(){
+  const md = mdocOf(SCEN);
+  if (!md){ $("panelMdlBody").innerHTML = "読み込み中…"; return; }
+  const attrs = md.attributes.map(a =>
+    `<tr><td class="mono">${a.id}</td><td>${label(a.id)}</td><td class="mono">${a.value}</td><td class="mono">${a.cbor_hex}${a.cbor_hex.length >= 48 ? "…" : ""}</td></tr>`).join("");
+  $("panelMdlBody").innerHTML = `
+    <p class="lead">mDL は発行者（免許センター）が ECDSA-P256 で署名した CBOR バイナリです。
+      以下はこのシナリオで実際に使う mDL（<b>${md.label}</b>）の中身をパースしたものです。</p>
+    <table class="attr-table">
+      <tr><th>属性 ID</th><th>意味</th><th>署名済みの値</th><th>CBOR (hex)</th></tr>
+      ${attrs}
+    </table>
+    <div class="kv" style="margin-top:12px">
+      <span class="k">docType</span><span class="v">${md.doc_type}</span>
+      <span class="k">全体サイズ</span><span class="v">${md.bytes.toLocaleString()} bytes</span>
+      <span class="k">MSO（署名対象データ）</span><span class="v">${md.mso_bytes ? md.mso_bytes.toLocaleString() + " bytes" : "—"}</span>
+      <span class="k">MSO の SHA-256</span><span class="v">${md.mso_sha256 || "—"}</span>
+      <span class="k">発行者署名 r</span><span class="v">${md.issuer_sig_r || "—"}</span>
+      <span class="k">発行者署名 s</span><span class="v">${md.issuer_sig_s || "—"}</span>
+      <span class="k">発行者公開鍵 X</span><span class="v">${md.issuer_pkx}</span>
+      <span class="k">発行者公開鍵 Y</span><span class="v">${md.issuer_pky}</span>
+    </div>
+    <div class="hexbox">${hexPretty(md.hex_head)} <span class="dim">… (先頭 256 バイトのみ表示 / 全 ${md.bytes.toLocaleString()} バイト)</span></div>
+    <div class="note-inline">💡 この生データ全体が<b>秘密（witness の素材）</b>です。従来の提示ではこれを丸ごと渡していましたが、ZK ではこの中身は一切外に出ません。</div>`;
+}
+
+function renderWitnessPanel(r){
+  const w = r.witness || {};
+  const c = r.claim || {};
+  let mismatch = "";
+  if (c.actual_value && !c.matches_mdoc){
+    mismatch = `
+      <div class="mismatch">
+        <div class="cell"><div class="lab">あなたの主張</div><div class="val" style="color:var(--ink)">${c.id} = ${c.value}</div><div class="lab">CBOR: 0x${c.cbor_hex}</div></div>
+        <div class="vs">≠</div>
+        <div class="cell"><div class="lab">mDL に署名された実データ</div><div class="val" style="color:var(--red)">${c.id} = ${c.actual_value}</div></div>
+      </div>
+      <p class="lead">Witness の生成自体はできます（mDL から値を取り出すだけ）。しかし取り出せるのは
+        発行者が署名した実値 <b>${c.actual_value}</b> だけで、署名を壊さずに書き換えることはできません。
+        主張「${c.value}」を満たす Witness の割り当ては<b>数学的に存在しない</b>ため、
+        次のステップ「証明生成」が失敗します。これが偽証を不可能にする仕組み（健全性）です。</p>`;
+  }
+  const rows = w.ok ? `
+    <div class="kv">
+      <span class="k">生成時間（実測）</span><span class="v">${w.ms} ms</span>
+      <span class="k">SHA-256 ブロック数</span><span class="v">${w.sha_blocks}（MSO を回路内でハッシュする分割数）</span>
+      <span class="k">MSO ハッシュ e</span><span class="v">${w.mso_hash_e}<br><span style="color:var(--faint);font-family:inherit">↑ 🪪 mDL パネルの「MSO の SHA-256」と同じ値（回路用のリトルエンディアン表現）。署名検証の対象がこれ</span></span>
+      <span class="k">デバイス鍵 X</span><span class="v">${w.device_key_x}</span>
+      <span class="k">デバイス鍵 Y</span><span class="v">${w.device_key_y}</span>
+    </div>
+    ${w.attr_opening_hex ? `<div style="margin-top:10px" class="lead">属性開示用 witness（主張する属性が mDL のどこにどう入っているかを示す 128 バイト）:</div>
+    <div class="hexbox">${hexPretty(w.attr_opening_hex)}</div>` : ""}` : "";
+  $("panelWitnessBody").innerHTML = `
+    <p class="lead"><b>Witness とは:</b> 回路の全ワイヤに割り当てる<b>秘密の入力値一式</b>です。
+      mDL 本体、発行者署名 (r, s)、署名対象 MSO のハッシュ、属性のバイト位置などから計算されます。
+      <b>スマホの中だけで使われ、検証者には渡りません。</b></p>
+    ${mismatch}
+    ${rows}
+    <div class="note-inline">⚙️ 起動時の「回路生成」とは別物です。回路 = 検証ルール（全員共通・1 回だけ）、Witness = その回路に入れる自分だけの秘密値（証明のたびに生成）。</div>`;
+}
+
+function renderProofPanel(r){
+  const p = r.proof;
+  if (!p){
+    $("panelProofBody").innerHTML = `<p class="lead">証明が生成できなかったため、Proof は存在しません。
+      検証者に渡せるものが何もない、というのが偽証シナリオの帰結です。</p>`;
+    return;
+  }
+  let tamperView = "";
+  if (r.tamper){
+    const t = r.tamper;
+    const hl = { from: t.offset - t.context_offset, to: t.offset - t.context_offset + t.flipped_bytes };
+    tamperView = `
+      <div style="margin-top:12px" class="lead">✂️ <b>改ざんの実バイト</b>（offset ${t.offset.toLocaleString()} 付近、赤が書き換えた 8 バイト）:</div>
+      <div class="kv" style="margin-top:6px"><span class="k">改ざん前</span><span class="v"></span></div>
+      <div class="hexbox">${hexPretty(t.before_hex, hl)}</div>
+      <div class="kv" style="margin-top:6px"><span class="k">改ざん後</span><span class="v"></span></div>
+      <div class="hexbox">${hexPretty(t.after_hex, hl)}</div>
+      <p class="lead" style="margin-top:8px">約 ${(p.bytes/1024).toFixed(0)} KB のうちわずか 8 バイトの反転でも、検証は確実に失敗します。</p>`;
+  }
+  $("panelProofBody").innerHTML = `
+    <p class="lead"><b>Proof とは:</b> 「正しい mDL と Witness を知っている」ことだけを示す証明のバイト列。
+      <b>検証者に渡るのはこれだけ</b>で、mDL の中身はここから復元できません（ゼロ知識性）。</p>
+    <div class="kv">
+      <span class="k">サイズ</span><span class="v">${p.bytes.toLocaleString()} bytes（${(p.bytes/1024).toFixed(1)} KB）</span>
+      <span class="k">構造</span><span class="v">[MAC 値 96B] [ハッシュ回路の証明] [署名回路の証明]</span>
+    </div>
+    <div style="margin-top:10px" class="lead">先頭 96 バイト（6 個の MAC 値）:</div>
+    <div class="hexbox">${hexPretty(p.hex_head)}</div>
+    ${p.hex_tail ? `<div style="margin-top:6px" class="lead">末尾 32 バイト:</div><div class="hexbox">${hexPretty(p.hex_tail)}</div>` : ""}
+    ${tamperView}`;
+}
+
+// ---------------- run ----------------
+async function run(){
+  if (!READY || RUNNING) return;
+  RUNNING = true;
+  updateRunButton();
+  renderPipeline("running");
+  $("result").innerHTML = `<div class="spinner">⏳ 本物の prover / verifier を実行中…（数秒かかります）</div>`;
   let r;
-  try { r = await (await fetch("/api/run?scenario=" + scenario)).json(); }
-  catch(e){ r = {error: String(e)}; }
-  render(r);
-  setEnabled(true);
+  try { r = await (await fetch("/api/run?scenario=" + SCEN)).json(); }
+  catch(e){ r = { error: String(e) }; }
+  RUNNING = false;
+  updateRunButton();
+  if (r.error){
+    renderPipeline(null);
+    $("result").innerHTML = `<div class="verdict ng"><span class="mark">⚠</span>${r.error}</div>`;
+    return;
+  }
+  renderPipeline(r);
+  renderResult(r);
+  renderWitnessPanel(r);
+  renderProofPanel(r);
+  $("panel-witness").open = true;
+  $("panel-proof").open = true;
 }
 
 function metrics(r){
   const parts = [];
-  if (r.prove_ms) parts.push(`証明生成 <b>${Math.round(r.prove_ms)} ms</b>`);
-  if (r.verify_ms) parts.push(`検証 <b>${Math.round(r.verify_ms)} ms</b>`);
+  if (r.witness && r.witness.ok) parts.push(`Witness 生成 <b>${r.witness.ms} ms</b>`);
+  if (r.prover_ok) parts.push(`証明生成 <b>${r.prove_ms} ms</b>`);
+  if (r.prover_ok) parts.push(`検証 <b>${r.verify_ms} ms</b>`);
   if (r.proof_bytes) parts.push(`証明サイズ <b>${(r.proof_bytes/1024).toFixed(0)} KB</b>`);
-  return parts.length ? `<div class="metrics">${parts.join("")}</div>` : "";
+  return parts.length ? `<div class="metrics">${parts.map(p => `<span>${p}</span>`).join("")}</div>` : "";
 }
 
-function render(r){
-  if (r.error){ $("result").innerHTML = `<div class="verdict ng"><span class="mark">⚠</span>${r.error}</div>`; return; }
+function renderResult(r){
   const success = r.prover_ok && r.verifier_ok;
+  const md = mdocOf(SCEN);
 
   if (success){
-    const redacted = HIDDEN.map(k =>
-      `<div class="field"><span class="k">${k}</span><span class="v redacted">████████</span></div>`).join("");
+    const hiddenAttrs = (md ? md.attributes.filter(a => a.id !== "age_over_18") : [])
+      .map(a => `<div class="field"><span class="k">${label(a.id)}</span><span class="v redacted">████████</span></div>`).join("");
+    const hiddenNames = md ? md.attributes.filter(a => a.id !== "age_over_18").map(a => label(a.id)).join("・") : "";
     $("result").innerHTML = `
-      <div class="verdict ok"><span class="mark">✓</span>18 歳以上（検証済み）</div>
+      <div class="verdict ok"><span class="mark">✓</span>18 歳以上 — 証明を受理</div>
       <div class="card" style="margin-top:14px">
-        <div class="card-bar" style="background:#334155"><span>提示された内容</span><span class="tag">ZK</span></div>
+        <div class="card-bar" style="background:#334155"><span>検証者が受け取った提示内容</span><span class="tag">ZK Proof</span></div>
         <div class="card-body">
           <div class="photo" style="color:#cbd5e1">🔒</div>
           <div class="fields">
-            ${redacted}
-            <div class="field"><span class="k">18歳以上</span><span class="v ok-chip">✓ true</span></div>
+            ${hiddenAttrs}
+            <div class="field"><span class="k">18 歳以上</span><span class="v ok">✓ true（数学的に検証済み）</span></div>
           </div>
         </div>
       </div>
       <div class="know">
-        <div class="box yes"><div class="h">検証者が知ったこと</div><ul><li>「18 歳以上」である という事実のみ</li></ul></div>
-        <div class="box no"><div class="h">検証者が知らないこと</div><ul><li>氏名・生年月日・住所</li><li>免許番号・顔写真</li></ul></div>
+        <div class="box yes"><div class="h">検証者が知ったこと</div><ul><li>この人は「18 歳以上」— それだけ</li><li>正規の発行者が署名した本物の mDL 由来であること</li></ul></div>
+        <div class="box no"><div class="h">検証者が知らないこと</div><ul><li>${hiddenNames || "その他の属性すべて"}</li><li>mDL の生データそのもの</li></ul></div>
       </div>
       <div class="msg">${r.message || ""}</div>
       ${metrics(r)}`;
     return;
   }
 
-  // failure (lie or tamper)
-  const label = !r.prover_ok ? "証明を作れませんでした" : "検証に失敗しました（拒否）";
+  if (!r.prover_ok){
+    const c = r.claim || {};
+    $("result").innerHTML = `
+      <div class="verdict ng"><span class="mark">✗</span>証明を作れない — 提示できるものが無い</div>
+      <div class="msg">
+        発行者が署名した実データは <b style="font-family:var(--mono)">${c.id} = ${c.actual_value || "?"}</b>。
+        主張「${c.id} = ${c.value}」を満たす証明は<b>数学的に構成できません</b>。
+        検証者のもとには何も届かず、偽証は提示の前段階で失敗します。
+        <br><br>詳細は下の「🔑 Witness」パネルへ。</div>
+      ${metrics(r)}`;
+    return;
+  }
+
+  // tamper: prover ok, verifier reject
   $("result").innerHTML = `
-    <div class="verdict ng"><span class="mark">✗</span>${label}</div>
-    <div class="msg">${r.message || ""}</div>
+    <div class="verdict ng"><span class="mark">✗</span>検証失敗 — 提示を拒否</div>
+    <div class="msg">
+      受け取った証明のバイト列が数学的に整合しません（途中で改ざんされている）。
+      検証者は mDL の中身を知らないまま、<b>約 ${(r.proof_bytes/1024).toFixed(0)} KB 中たった 8 バイトの改ざん</b>も確実に検出します。
+      <br><br>書き換えられた実バイトは下の「📦 Proof」パネルで確認できます。</div>
     ${metrics(r)}`;
 }
 </script>
